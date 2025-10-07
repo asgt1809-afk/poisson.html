@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Distribución de Poisson — Explicación Interactiva</title>
+<meta name="description" content="Explicación, aplicaciones, ventajas, limitaciones y visualización interactiva de la distribución de Poisson (educativo, ligero)." />
+<style>
+  /* Reset mínimo y tipografía */
+  :root{
+    --accent:#2c7be5;
+    --muted:#6b7280;
+    --bg:#ffffff;
+    --card-bg: #fbfdff;
+    --shadow: 0 6px 18px rgba(16,24,40,0.08);
+    --max-width:1100px;
+    --radius:10px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    margin:0; background:var(--bg); color:#0f172a; -webkit-font-smoothing:antialiased;
+    line-height:1.45; padding:24px; display:flex; justify-content:center;
+  }
+  .wrap{max-width:var(--max-width); width:100%;}
+  header{display:flex; gap:16px; align-items:center; margin-bottom:20px;}
+  header h1{font-size:1.4rem; margin:0;}
+  header p{margin:0; color:var(--muted); font-size:0.95rem;}
+
+  /* Layout */
+  .grid{display:grid; grid-template-columns: 1fr 380px; gap:20px;}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+
+  /* Card style */
+  .card{background:var(--card-bg); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);}
+  .card h2{margin-top:0}
+  .muted{color:var(--muted); font-size:0.95rem}
+
+  /* Controls */
+  .controls{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+  .controls label{font-size:0.9rem}
+  .control{display:flex; gap:8px; align-items:center}
+  input[type=range]{width:180px}
+
+  /* SVG chart area */
+  .chart-wrap{background:#fff; border-radius:8px; padding:8px; box-shadow:0 4px 12px rgba(2,6,23,0.04)}
+  svg{width:100%; height:220px; display:block; overflow:visible}
+
+  /* Info list */
+  ul{padding-left:1.15rem}
+  li{margin-bottom:6px}
+
+  /* Footer buttons */
+  .row{display:flex; gap:8px; align-items:center}
+  button{
+    background:var(--accent); color:white; border:0; padding:8px 12px; border-radius:8px; cursor:pointer;
+    font-weight:600;
+  }
+  button.ghost{background:transparent; color:var(--accent); border:1px solid rgba(44,123,229,0.12)}
+  button:active{transform:translateY(1px)}
+
+  /* Tooltip */
+  .tooltip{
+    position:absolute; pointer-events:none; background:#0f172a; color:#fff; padding:6px 8px; border-radius:6px;
+    font-size:0.85rem; transform:translate(-50%,-120%); white-space:nowrap;
+  }
+
+  /* Print friendly (PDF export) */
+  @media print{
+    body{padding:12px}
+    .grid{grid-template-columns:1fr}
+    header .logo, .no-print{display:none}
+    svg{height:200px}
+    button{display:none}
+  }
+
+  /* Small helpers */
+  .small{font-size:0.9rem}
+  .kpi{display:flex; gap:12px; align-items:baseline; flex-wrap:wrap}
+  .kpi div{background:#fff; padding:8px 10px; border-radius:8px; box-shadow:0 2px 8px rgba(2,6,23,0.04)}
+  pre{white-space:pre-wrap; background:#f8fafc; padding:8px; border-radius:8px; overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <!-- Tiny SVG icon -->
+      <svg width="52" height="52" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="48" height="48" rx="10" fill="#eef6ff"/>
+        <path d="M14 32c3-6 9-10 16-10" stroke="#2c7be5" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="16" cy="32" r="2.5" fill="#2c7be5"/>
+        <circle cx="24" cy="22" r="2.5" fill="#2c7be5"/>
+        <circle cx="30" cy="18" r="2.5" fill="#2c7be5"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Distribución de Poisson — Interactivo</h1>
+      <p class="muted">Aplicaciones, ventajas, limitaciones y visualización dinámica. Fondo blanco y ligero.</p>
+    </div>
+    <div style="margin-left:auto" class="no-print">
+      <div class="row">
+        <button id="printBtn" title="Exportar a PDF">Exportar a PDF</button>
+        <button id="resetBtn" class="ghost" title="Reiniciar controles">Reiniciar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- --- Left: Content + interactive chart --- -->
+    <section>
+      <article class="card" aria-labelledby="introTitle">
+        <h2 id="introTitle">Concepto rápido</h2>
+        <p class="muted small">
+          La <strong>distribución de Poisson</strong> modela el número de eventos discretos que ocurren en un intervalo fijo
+          (de tiempo o espacio) cuando esos eventos son raros, independientes y con tasa promedio constante <code>?</code>.
+        </p>
+        <pre><code> P(x) = e^{-?} · ?^x / x!   (x = 0, 1, 2, ...)</code></pre>
+      </article>
+
+      <article class="card" style="margin-top:14px" aria-labelledby="visTitle">
+        <h2 id="visTitle">Visualizador interactivo</h2>
+        <div class="muted small" style="margin-bottom:8px">
+          Ajusta <strong>?</strong> (promedio), el rango de <strong>n</strong> y consulta probabilidades puntuales o acumuladas.
+        </div>
+
+        <div class="controls">
+          <div class="control">
+            <label for="lambda">? = <span id="lambdaVal">3</span></label>
+            <input id="lambda" type="range" min="0" max="20" step="0.1" value="3" />
+          </div>
+
+          <div class="control">
+            <label for="nMax">Rango n = <span id="nVal">12</span></label>
+            <input id="nMax" type="range" min="5" max="60" step="1" value="12" />
+          </div>
+
+          <div class="control" style="margin-left:auto">
+            <label for="xQuery">P(X = )</label>
+            <input id="xQuery" type="number" min="0" step="1" value="2" style="width:64px" />
+            <button id="calcBtn" class="ghost">Calcular</button>
+          </div>
+        </div>
+
+        <div class="chart-wrap" style="position:relative;">
+          <!-- Tooltip (hidden until hover) -->
+          <div id="tooltip" class="tooltip" style="display:none"></div>
+
+          <!-- SVG chart (bars drawn by JS) -->
+          <svg id="pmfChart" viewBox="0 0 600 260" role="img" aria-label="Gráfico de la función de masa de Poisson"></svg>
+        </div>
+
+        <div style="margin-top:10px" class="kpi small">
+          <div>Media (?): <strong id="dispLambda">3</strong></div>
+          <div>Varianza: <strong id="dispVar">3</strong></div>
+          <div>Prob puntual P(X = k): <strong id="dispPx">—</strong></div>
+          <div>Prob acumulada P(X = k): <strong id="dispCdf">—</strong></div>
+        </div>
+
+        <p class="muted small" style="margin-top:10px">
+          Consejos: coloca el cursor sobre las barras para ver P(X=k), arrastra los sliders para explorar cómo cambia la distribución.
+        </p>
+      </article>
+
+      <!-- Examples -->
+      <article class="card" style="margin-top:14px" aria-labelledby="appsTitle">
+        <h2 id="appsTitle">Ejemplos de aplicaciones</h2>
+        <ul>
+          <li><strong>Ecología:</strong> conteo de individuos por parcela, aparición de plagas, número de nidos en un área.</li>
+          <li><strong>Estadística aplicada:</strong> llamadas recibidas por minuto, errores en páginas impresas, accidentes por día.</li>
+          <li><strong>Biología molecular:</strong> mutaciones por segmento de ADN en experimentos a gran escala.</li>
+          <li><strong>Gestión ambiental:</strong> incendios forestales raros por región en un año.</li>
+        </ul>
+      </article>
+
+      <article class="card" style="margin-top:14px" aria-labelledby="advTitle">
+        <h2 id="advTitle">Ventajas</h2>
+        <ul>
+          <li>Modelo simple y matemáticamente manejable.</li>
+          <li>Ideal para eventos raros y conteos discretos.</li>
+          <li>Permite construir pruebas estadísticas y comparar con datos reales.</li>
+          <li>Funciona tanto en tiempo como en espacio.</li>
+        </ul>
+      </article>
+
+      <article class="card" style="margin-top:14px" aria-labelledby="limTitle">
+        <h2 id="limTitle">Limitaciones</h2>
+        <ul>
+          <li>Supone independencia entre eventos (no modela interacción entre individuos).</li>
+          <li>Asume tasa constante (? fija); si ? varía, el ajuste empeora.</li>
+          <li>No captura bien <em>overdispersion</em> (varianza mayor que la media) ni fuertes agrupamientos — en esos casos se usan binomial negativa u otros modelos.</li>
+        </ul>
+      </article>
+
+      <article class="card" style="margin-top:14px" aria-labelledby="conclTitle">
+        <h2 id="conclTitle">Conclusiones</h2>
+        <ol>
+          <li>La distribución de Poisson es una herramienta clave para modelar conteos discretos y raros.</li>
+          <li>Permite obtener probabilidades puntuales y acumuladas que ayudan en la toma de decisiones y en el diseño experimental.</li>
+          <li>Debe usarse cuando los supuestos (independencia, tasa constante) son razonables; de lo contrario, considerar modelos alternativos.</li>
+        </ol>
+      </article>
+    </section>
+
+    <!-- --- Right: Sidebar con ilustraciones y recursos rápidos --- -->
+    <aside>
+      <div class="card" aria-labelledby="imgTitle">
+        <h2 id="imgTitle">Ilustraciones (SVG)</h2>
+        <p class="muted small">Ilustraciones vectoriales ligeras que explican la idea de "eventos en un espacio".</p>
+
+        <!-- Small SVG illustration: organismos distribuidos al azar -->
+        <div style="margin-top:8px; text-align:center">
+          <svg width="320" height="180" viewBox="0 0 320 180" aria-hidden="true">
+            <rect width="320" height="180" rx="8" fill="#fff"/>
+            <!-- random dots (static svg) -->
+            <g fill="#2c7be5" opacity="0.9">
+              <circle cx="40" cy="40" r="4"/>
+              <circle cx="68" cy="80" r="4"/>
+              <circle cx="110" cy="28" r="4"/>
+              <circle cx="142" cy="110" r="4"/>
+              <circle cx="186" cy="64" r="4"/>
+              <circle cx="220" cy="140" r="4"/>
+              <circle cx="260" cy="36" r="4"/>
+              <circle cx="296" cy="88" r="4"/>
+            </g>
+            <text x="12" y="170" font-size="10" fill="#94a3b8">Distribución al azar (Poisson)</text>
+          </svg>
+        </div>
+
+        <div style="margin-top:12px">
+          <h3 style="margin:6px 0 4px 0">Recursos rápidos</h3>
+          <p class="muted small">Usa el botón de imprimir para generar un PDF para entregar. El documento está pensado para ser claro y ligero.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px" aria-labelledby="examplesTitle">
+        <h2 id="examplesTitle">Ejemplo numérico</h2>
+        <p class="small muted">Si ? = 3, ¿cuál es P(X = 2)?</p>
+        <pre id="exampleCalc">P(X=2) = e^{-3} · 3^2 / 2! = ...</pre>
+        <button id="fillExample" class="ghost">Calcular ejemplo</button>
+      </div>
+
+      <div class="card" style="margin-top:14px" aria-labelledby="codeTitle">
+        <h2 id="codeTitle">Código (fórmula en JS)</h2>
+        <pre class="small">
+function poissonP(k, lambda){
+  return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k);
+}
+        </pre>
+        <p class="muted small">El código anterior está implementado en la página para los cálculos y el gráfico.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer style="margin-top:18px" class="muted small">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+      <div>Creado para trabajo escolar · Ligero y sin dependencias externas</div>
+      <div>Si quieres, te lo transformo en un PDF con portada y diseño (dime texto para portada).</div>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ---------- Utilidades matemáticas ---------- */
+function factorial(n){
+  if(n < 0) return NaN;
+  if(n === 0) return 1;
+  let prod = 1;
+  for(let i=1;i<=n;i++) prod *= i;
+  return prod;
+}
+function poissonP(k, lambda){
+  // k entero >=0
+  if(k < 0) return 0;
+  return Math.exp(-lambda) * Math.pow(lambda, k) / factorial(k);
+}
+function poissonCdf(k, lambda){
+  let s = 0;
+  for(let i=0;i<=k;i++) s += poissonP(i, lambda);
+  return s;
+}
+
+/* ---------- Elementos de UI ---------- */
+const lambdaRange = document.getElementById('lambda');
+const nMaxRange = document.getElementById('nMax');
+const lambdaVal = document.getElementById('lambdaVal');
+const nVal = document.getElementById('nVal');
+const pmfChart = document.getElementById('pmfChart');
+const tooltip = document.getElementById('tooltip');
+const dispLambda = document.getElementById('dispLambda');
+const dispVar = document.getElementById('dispVar');
+const dispPx = document.getElementById('dispPx');
+const dispCdf = document.getElementById('dispCdf');
+const xQuery = document.getElementById('xQuery');
+const calcBtn = document.getElementById('calcBtn');
+const exampleCalc = document.getElementById('exampleCalc');
+const fillExample = document.getElementById('fillExample');
+const printBtn = document.getElementById('printBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+let state = {
+  lambda: Number(lambdaRange.value),
+  nMax: Number(nMaxRange.value),
+};
+
+/* ---------- Dibuja el gráfico (barras SVG) ---------- */
+function renderChart(){
+  const w = 600, h = 240, pad = 36;
+  const lambda = state.lambda;
+  const nMax = state.nMax;
+  // calcular pmf para 0..nMax
+  const pmf = [];
+  let maxP = 0;
+  for(let k=0;k<=nMax;k++){
+    const p = poissonP(k, lambda);
+    pmf.push({k, p});
+    if(p > maxP) maxP = p;
+  }
+
+  // construir SVG manualmente (limpio antes)
+  pmfChart.innerHTML = '';
+  pmfChart.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+  // eje x y etiquetas
+  const barAreaW = w - pad*2;
+  const barW = Math.max(6, barAreaW / (nMax + 1) * 0.85);
+  const gap = (barAreaW - (barW*(nMax+1))) / Math.max(1, nMax);
+
+  // axis lines
+  const axisY = document.createElementNS('http://www.w3.org/2000/svg','line');
+  axisY.setAttribute('x1', pad); axisY.setAttribute('x2', w-pad);
+  axisY.setAttribute('y1', h-pad); axisY.setAttribute('y2', h-pad);
+  axisY.setAttribute('stroke', '#e6eefc');
+  axisY.setAttribute('stroke-width', '1');
+  pmfChart.appendChild(axisY);
+
+  // bars
+  pmf.forEach((d,i) => {
+    const x = pad + i*(barW + gap);
+    const barH = (d.p / (maxP || 1)) * (h - pad*2);
+    const y = h - pad - barH;
+    // rect
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', x);
+    rect.setAttribute('y', y);
+    rect.setAttribute('width', barW);
+    rect.setAttribute('height', Math.max(1, barH));
+    rect.setAttribute('fill', '#2c7be5');
+    rect.setAttribute('rx', 4);
+    rect.style.cursor = 'pointer';
+    // data attributes
+    rect.dataset.k = d.k;
+    rect.dataset.p = d.p;
+    // interaction
+    rect.addEventListener('mousemove', evt => {
+      const rectBox = pmfChart.getBoundingClientRect();
+      const sx = evt.clientX - rectBox.left;
+      const sy = evt.clientY - rectBox.top;
+      showTooltip(sx, sy, d);
+    });
+    rect.addEventListener('mouseleave', hideTooltip);
+    rect.addEventListener('click', () => {
+      xQuery.value = d.k;
+      updatePxDisplay(d.k);
+    });
+
+    pmfChart.appendChild(rect);
+
+    // label k
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', x + barW/2);
+    label.setAttribute('y', h - pad + 14);
+    label.setAttribute('text-anchor','middle');
+    label.setAttribute('font-size','10');
+    label.setAttribute('fill','#475569');
+    label.textContent = d.k;
+    pmfChart.appendChild(label);
+  });
+
+  // title
+  const title = document.createElementNS('http://www.w3.org/2000/svg','text');
+  title.setAttribute('x', w/2); title.setAttribute('y', 14);
+  title.setAttribute('text-anchor','middle'); title.setAttribute('font-size','12');
+  title.setAttribute('fill','#0f172a'); title.textContent = `Función de masa (? = ${lambda.toFixed(2)})`;
+  pmfChart.appendChild(title);
+
+  // actualizar KPIs
+  dispLambda.textContent = lambda.toFixed(2);
+  dispVar.textContent = lambda.toFixed(2);
+
+  // limpiar tooltip display values
+  dispPx.textContent = '—';
+  dispCdf.textContent = '—';
+}
+
+function showTooltip(sx, sy, d){
+  tooltip.style.display = 'block';
+  tooltip.style.left = sx + 'px';
+  tooltip.style.top = sy + 'px';
+  const p = d.p;
+  tooltip.innerHTML = `<strong>k=${d.k}</strong>&nbsp;&nbsp;P=${p.toExponential(3)}`;
+}
+
+function hideTooltip(){
+  tooltip.style.display = 'none';
+}
+
+/* ---------- UI eventos ---------- */
+lambdaRange.addEventListener('input', e => {
+  state.lambda = Number(e.target.value);
+  lambdaVal.textContent = state.lambda;
+  document.getElementById('dispLambda').textContent = state.lambda.toFixed(2);
+  renderChart();
+});
+nMaxRange.addEventListener('input', e => {
+  state.nMax = Number(e.target.value);
+  nVal.textContent = state.nMax;
+  renderChart();
+});
+
+// botón calcular puntual
+calcBtn.addEventListener('click', () => {
+  const k = Math.max(0, Math.floor(Number(xQuery.value)));
+  xQuery.value = k;
+  updatePxDisplay(k);
+});
+
+// enter al presionar en el input
+xQuery.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') { calcBtn.click(); }
+});
+
+function updatePxDisplay(k){
+  const lam = state.lambda;
+  const p = poissonP(k, lam);
+  const cdf = poissonCdf(k, lam);
+  dispPx.textContent = p.toPrecision(4);
+  dispCdf.textContent = cdf.toPrecision(4);
+  // highlight approximate bar by briefly animating its fill
+  const rects = pmfChart.querySelectorAll('rect');
+  rects.forEach(r => {
+    r.style.fill = '#2c7be5';
+    if(Number(r.dataset.k) === k){
+      r.style.fill = '#f97316';
+      // scroll tooltip near that bar
+      const bbox = r.getBBox();
+      showTooltip(bbox.x + bbox.width/2, bbox.y, {k, p});
+    }
+  });
+}
+
+// ejemplo prellenar
+fillExample.addEventListener('click', () => {
+  state.lambda = 3; lambdaRange.value = 3; lambdaVal.textContent = '3';
+  state.nMax = 12; nMaxRange.value = 12; nVal.textContent = '12';
+  renderChart();
+  // calcular P(X=2)
+  xQuery.value = 2;
+  updatePxDisplay(2);
+  exampleCalc.textContent = `P(X=2) = e^{-3} · 3^2 / 2! = ${poissonP(2,3).toFixed(6)} (~${(poissonP(2,3)*100).toFixed(3)}%)`;
+});
+
+// print to PDF
+printBtn.addEventListener('click', () => {
+  window.print();
+});
+
+// reset
+resetBtn.addEventListener('click', () => {
+  state.lambda = 3; state.nMax = 12;
+  lambdaRange.value = 3; lambdaVal.textContent = '3';
+  nMaxRange.value = 12; nVal.textContent = '12';
+  xQuery.value = 2;
+  renderChart();
+  dispPx.textContent = '—';
+  dispCdf.textContent = '—';
+  tooltip.style.display = 'none';
+});
+
+/* ---------- Inicialización ---------- */
+renderChart();
+
+/* Accessibility: close tooltip on escape */
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') hideTooltip();
+});
+</script>
+</body>
+</html>
